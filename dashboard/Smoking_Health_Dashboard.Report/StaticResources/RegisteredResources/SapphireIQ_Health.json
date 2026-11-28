@@ -1,16 +1,16 @@
 {
-  "name": "SapphireIQ_Smoking_Health",
+  "name": "SapphireIQ_Smoking_Health_Dark",
   "dataColors": [
-    "#1B8A6B",
-    "#E09F3E",
-    "#D94E34",
-    "#3A5A78",
-    "#7A8699",
-    "#1E242B"
+    "#2EC492",
+    "#F0B449",
+    "#F05A42",
+    "#58A6FF",
+    "#9BA7B4",
+    "#F0F6FC"
   ],
-  "background": "#F4F5F6",
-  "foreground": "#1E242B",
-  "tableAccent": "#1B8A6B",
+  "background": "#161B22",
+  "foreground": "#F0F6FC",
+  "tableAccent": "#2EC492",
   "visualStyles": {
     "*": {
       "*": {
@@ -18,7 +18,7 @@
           {
             "color": {
               "solid": {
-                "color": "#FFFFFF"
+                "color": "#212832"
               }
             },
             "transparency": 0
@@ -29,7 +29,7 @@
             "show": true,
             "color": {
               "solid": {
-                "color": "#DCE1E7"
+                "color": "#303946"
               }
             },
             "radius": 8
@@ -41,10 +41,10 @@
             "position": "Outer",
             "color": {
               "solid": {
-                "color": "#1E242B"
+                "color": "#000000"
               }
             },
-            "transparency": 90
+            "transparency": 60
           }
         ],
         "title": [
@@ -54,7 +54,7 @@
             "fontSize": 14,
             "fontColor": {
               "solid": {
-                "color": "#1E242B"
+                "color": "#F0F6FC"
               }
             }
           }
