@@ -1,0 +1,169 @@
+table Patients
+	lineageTag: 3b10ebab-d8ad-4391-89e6-f3af65557280
+
+	measure 'Total Patients' = DISTINCTCOUNT(Patients[Patient_ID])
+		formatString: #,0
+		lineageTag: e02c5293-7664-4485-bd7a-606c8b8815d4
+
+	measure 'Current Smokers' = CALCULATE([Total Patients], Patients[Smoking_Status] = "Current Smoker")
+		formatString: #,0
+		lineageTag: f09aa220-341f-4fdb-83a9-9eaa11d053ed
+
+	measure 'Patients with Organ Category' = CALCULATE([Total Patients], NOT(ISBLANK(Patients[Diagnosed_Organ])), Patients[Diagnosed_Organ] <> "No Recorded Organ Condition")
+		formatString: #,0
+		lineageTag: 2784cb75-b012-4a9b-89f5-072712718cf1
+
+	measure 'Patients with Health Condition' = CALCULATE([Total Patients], NOT(ISBLANK(Patients[Health_Condition])), Patients[Health_Condition] <> "No Diagnosed Condition")
+		formatString: #,0
+		lineageTag: 58b8e705-ac19-4857-bec0-5ebbf7712d34
+
+	measure 'Avg Cigarettes per Day' = DIVIDE(SUM(Patients[Cigarettes_Per_Day]), COUNTROWS(Patients), 0)
+		formatString: 0.0
+		lineageTag: 2e8e500d-14db-4288-a7aa-c284c11942a1
+
+	measure 'Avg Cholesterol' = DIVIDE(SUM(Patients[Total_Cholesterol_mg_dL]), COUNTROWS(Patients), 0)
+		formatString: #,0.0
+		lineageTag: e91187a5-c0de-4829-b51e-f2e43beec219
+
+	measure 'Current Smoker %' = DIVIDE([Current Smokers], [Total Patients], 0)
+		formatString: 0.0%
+		lineageTag: 122907f7-4a7c-4def-9fd5-a916d636cd05
+
+	column Patient_ID
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Patient_ID
+
+	column Age
+		dataType: int64
+		formatString: 0
+		summarizeBy: average
+		sourceColumn: Age
+
+	column Gender
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Gender
+
+	column Region
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Region
+
+	column Diagnosis_Date
+		dataType: dateTime
+		formatString: Short Date
+		summarizeBy: none
+		sourceColumn: Diagnosis_Date
+
+	column Smoking_Status
+		dataType: string
+		summarizeBy: none
+		sortByColumn: 'Smoking Status Sort'
+		sourceColumn: Smoking_Status
+
+	column Cigarettes_Per_Day
+		dataType: int64
+		formatString: 0
+		summarizeBy: sum
+		sourceColumn: Cigarettes_Per_Day
+
+	column Years_Smoking
+		dataType: int64
+		formatString: 0
+		summarizeBy: sum
+		sourceColumn: Years_Smoking
+
+	column Diagnosed_Organ
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Diagnosed_Organ
+
+	column Health_Condition
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Health_Condition
+
+	column Total_Cholesterol_mg_dL
+		dataType: int64
+		formatString: #,0
+		summarizeBy: average
+		sourceColumn: Total_Cholesterol_mg_dL
+
+	column Systolic_BP_mmHg
+		dataType: int64
+		formatString: 0
+		summarizeBy: average
+		sourceColumn: Systolic_BP_mmHg
+
+	column Diastolic_BP_mmHg
+		dataType: int64
+		formatString: 0
+		summarizeBy: average
+		sourceColumn: Diastolic_BP_mmHg
+
+	column BMI
+		dataType: double
+		formatString: 0.0
+		summarizeBy: average
+		sourceColumn: BMI
+
+	column Resting_Heart_Rate_bpm
+		dataType: int64
+		formatString: 0
+		summarizeBy: average
+		sourceColumn: Resting_Heart_Rate_bpm
+
+	column 'Age Group' = SWITCH(TRUE(), Patients[Age] < 30, "18-29", Patients[Age] < 45, "30-44", Patients[Age] < 60, "45-59", "60+")
+		dataType: string
+		summarizeBy: none
+		sortByColumn: 'Age Group Sort'
+
+	column 'Age Group Sort' = SWITCH(Patients[Age Group], "18-29", 1, "30-44", 2, "45-59", 3, 4)
+		dataType: int64
+		isHidden
+		summarizeBy: none
+
+	column 'BP Risk Category' = SWITCH(TRUE(), Patients[Systolic_BP_mmHg] >= 140 || Patients[Diastolic_BP_mmHg] >= 90, "High", Patients[Systolic_BP_mmHg] >= 120 || Patients[Diastolic_BP_mmHg] >= 80, "Elevated", "Lower Range")
+		dataType: string
+		summarizeBy: none
+		sortByColumn: 'BP Risk Sort'
+
+	column 'BP Risk Sort' = SWITCH(Patients[BP Risk Category], "Lower Range", 1, "Elevated", 2, 3)
+		dataType: int64
+		isHidden
+		summarizeBy: none
+
+	column 'Smoking Exposure' = Patients[Cigarettes_Per_Day] * Patients[Years_Smoking]
+		dataType: int64
+		formatString: #,0
+		summarizeBy: sum
+
+	column 'Exposure Level' =
+		VAR _exp = Patients[Cigarettes_Per_Day] * Patients[Years_Smoking]
+		VAR _t1 = PERCENTILEX.INC(FILTER(Patients, Patients[Cigarettes_Per_Day] * Patients[Years_Smoking] > 0), Patients[Cigarettes_Per_Day] * Patients[Years_Smoking], 1 / 3)
+		VAR _t2 = PERCENTILEX.INC(FILTER(Patients, Patients[Cigarettes_Per_Day] * Patients[Years_Smoking] > 0), Patients[Cigarettes_Per_Day] * Patients[Years_Smoking], 2 / 3)
+		RETURN SWITCH(TRUE(), _exp <= _t1, "Low", _exp <= _t2, "Medium", "High")
+		dataType: string
+		summarizeBy: none
+		sortByColumn: 'Exposure Level Sort'
+
+	column 'Exposure Level Sort' = SWITCH(Patients[Exposure Level], "Low", 1, "Medium", 2, 3)
+		dataType: int64
+		isHidden
+		summarizeBy: none
+
+	column 'Smoking Status Sort' = SWITCH(Patients[Smoking_Status], "Never Smoked", 1, "Former Smoker", 2, 3)
+		dataType: int64
+		isHidden
+		summarizeBy: none
+
+	partition Patients = m
+		mode: import
+		source =
+			let
+			    Source = Csv.Document(File.Contents("/Users/macbookpro/Desktop/output/clean_data.csv"),[Delimiter=",", Columns=15, Encoding=65001, QuoteStyle=QuoteStyle.None]),
+			    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+			    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"Patient_ID", type text}, {"Age", Int64.Type}, {"Gender", type text}, {"Region", type text}, {"Diagnosis_Date", type date}, {"Smoking_Status", type text}, {"Cigarettes_Per_Day", Int64.Type}, {"Years_Smoking", Int64.Type}, {"Diagnosed_Organ", type text}, {"Health_Condition", type text}, {"Total_Cholesterol_mg_dL", Int64.Type}, {"Systolic_BP_mmHg", Int64.Type}, {"Diastolic_BP_mmHg", Int64.Type}, {"BMI", type number}, {"Resting_Heart_Rate_bpm", Int64.Type}})
+			in
+			    #"Changed Type"

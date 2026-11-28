@@ -1,0 +1,65 @@
+{
+  "name": "SapphireIQ_Health",
+  "dataColors": [
+    "#2A9D8F",
+    "#E9C46A",
+    "#E76F51",
+    "#4C78A8",
+    "#F4A261",
+    "#1F2A44"
+  ],
+  "background": "#F4F6FA",
+  "foreground": "#1F2A44",
+  "tableAccent": "#2A9D8F",
+  "visualStyles": {
+    "*": {
+      "*": {
+        "background": [
+          {
+            "color": {
+              "solid": {
+                "color": "#FFFFFF"
+              }
+            },
+            "transparency": 0
+          }
+        ],
+        "border": [
+          {
+            "show": true,
+            "color": {
+              "solid": {
+                "color": "#DCE2EC"
+              }
+            },
+            "radius": 8
+          }
+        ],
+        "dropShadow": [
+          {
+            "show": true,
+            "position": "Outer",
+            "color": {
+              "solid": {
+                "color": "#1F2A44"
+              }
+            },
+            "transparency": 90
+          }
+        ],
+        "title": [
+          {
+            "show": true,
+            "fontFamily": "Segoe UI",
+            "fontSize": 14,
+            "fontColor": {
+              "solid": {
+                "color": "#1F2A44"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

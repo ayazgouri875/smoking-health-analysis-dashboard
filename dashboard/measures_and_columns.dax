@@ -1,0 +1,155 @@
+// ============================================================================
+// Smoking and Health Analysis Dashboard — DAX Calculated Columns & Measures
+// Table: Patients (loaded from clean_data.csv)
+// ============================================================================
+
+// ----------------------------------------------------------------------------
+// 1. CALCULATED COLUMNS
+// ----------------------------------------------------------------------------
+
+// Age Group: 4 clinical age brackets, ordered 18-29 < 30-44 < 45-59 < 60+
+Age Group =
+SWITCH(
+    TRUE(),
+    Patients[Age] < 30, "18-29",
+    Patients[Age] < 45, "30-44",
+    Patients[Age] < 60, "45-59",
+    "60+"
+)
+
+// Sort helper for Age Group (configure Age Group -> Sort by column -> Age Group Sort)
+Age Group Sort =
+SWITCH(
+    Patients[Age Group],
+    "18-29", 1,
+    "30-44", 2,
+    "45-59", 3,
+    4
+)
+
+// BP Risk Category:
+//   High        : Systolic >= 140 mmHg OR Diastolic >= 90 mmHg
+//   Elevated    : Systolic >= 120 mmHg OR Diastolic >= 80 mmHg (and not High)
+//   Lower Range : Systolic < 120 mmHg AND Diastolic < 80 mmHg
+BP Risk Category =
+SWITCH(
+    TRUE(),
+    Patients[Systolic_BP_mmHg] >= 140 || Patients[Diastolic_BP_mmHg] >= 90, "High",
+    Patients[Systolic_BP_mmHg] >= 120 || Patients[Diastolic_BP_mmHg] >= 80, "Elevated",
+    "Lower Range"
+)
+
+// Sort helper for BP Risk Category (Lower Range -> Elevated -> High)
+BP Risk Sort =
+SWITCH(
+    Patients[BP Risk Category],
+    "Lower Range", 1,
+    "Elevated", 2,
+    3
+)
+
+// Estimated Smoking Exposure (cigarette-years proxy = Cigarettes_Per_Day * Years_Smoking)
+Smoking Exposure =
+Patients[Cigarettes_Per_Day] * Patients[Years_Smoking]
+
+// Exposure Level (Low / Medium / High) by tertiles of active smoking exposure (> 0).
+// Note: 6,985 non-current smokers have 0 current cigarettes/day (0 exposure), so
+// overall tertiles collapse to 0. Using active-exposure tertiles yields:
+//   Low    : <= 100 cigarette-years (includes 0-exposure non-current smokers)
+//   Medium : 101 to 306 cigarette-years
+//   High   : > 306 cigarette-years
+Exposure Level =
+VAR _exp = Patients[Cigarettes_Per_Day] * Patients[Years_Smoking]
+VAR _t1 =
+    PERCENTILEX.INC(
+        FILTER(Patients, Patients[Cigarettes_Per_Day] * Patients[Years_Smoking] > 0),
+        Patients[Cigarettes_Per_Day] * Patients[Years_Smoking],
+        1 / 3
+    )
+VAR _t2 =
+    PERCENTILEX.INC(
+        FILTER(Patients, Patients[Cigarettes_Per_Day] * Patients[Years_Smoking] > 0),
+        Patients[Cigarettes_Per_Day] * Patients[Years_Smoking],
+        2 / 3
+    )
+RETURN
+SWITCH(
+    TRUE(),
+    _exp <= _t1, "Low",
+    _exp <= _t2, "Medium",
+    "High"
+)
+
+// Sort helper for Exposure Level (Low -> Medium -> High)
+Exposure Level Sort =
+SWITCH(
+    Patients[Exposure Level],
+    "Low", 1,
+    "Medium", 2,
+    3
+)
+
+// Sort helper for Smoking Status (Never Smoked -> Former Smoker -> Current Smoker)
+Smoking Status Sort =
+SWITCH(
+    Patients[Smoking_Status],
+    "Never Smoked", 1,
+    "Former Smoker", 2,
+    3
+)
+
+
+// ----------------------------------------------------------------------------
+// 2. MEASURES
+// ----------------------------------------------------------------------------
+
+// Total distinct patients in current filter context
+Total Patients =
+DISTINCTCOUNT(Patients[Patient_ID])
+
+// Patients currently smoking
+Current Smokers =
+CALCULATE(
+    [Total Patients],
+    Patients[Smoking_Status] = "Current Smoker"
+)
+
+// Patients with a recorded organ category (excludes blank and explicit "No Recorded Organ Condition")
+Patients with Organ Category =
+CALCULATE(
+    [Total Patients],
+    NOT(ISBLANK(Patients[Diagnosed_Organ])),
+    Patients[Diagnosed_Organ] <> "No Recorded Organ Condition"
+)
+
+// Patients with a diagnosed health condition (excludes blank and explicit "No Diagnosed Condition")
+Patients with Health Condition =
+CALCULATE(
+    [Total Patients],
+    NOT(ISBLANK(Patients[Health_Condition])),
+    Patients[Health_Condition] <> "No Diagnosed Condition"
+)
+
+// Safe average cigarettes per day using DIVIDE
+Avg Cigarettes per Day =
+DIVIDE(
+    SUM(Patients[Cigarettes_Per_Day]),
+    COUNTROWS(Patients),
+    0
+)
+
+// Safe average total cholesterol (mg/dL) using DIVIDE
+Avg Cholesterol =
+DIVIDE(
+    SUM(Patients[Total_Cholesterol_mg_dL]),
+    COUNTROWS(Patients),
+    0
+)
+
+// Safe percentage of current smokers among total patients
+Current Smoker % =
+DIVIDE(
+    [Current Smokers],
+    [Total Patients],
+    0
+)

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "Smoking_Health_Dashboard"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "b40dbdc5-9172-43c2-8858-a7d97a9044ec"
+  }
+}
